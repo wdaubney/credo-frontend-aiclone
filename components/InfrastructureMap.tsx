@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, Polygon, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, Polygon } from 'react-leaflet';
 import { Icon, LatLngExpression } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { InfrastructureNetwork, InfrastructureNode } from '@/types/infrastructure';
+import { InfrastructureNetwork } from '@/types/infrastructure';
 import { FloodScenario } from '@/types/flooding';
 
 interface InfrastructureMapProps {
@@ -30,8 +30,6 @@ const createCustomIcon = (color: string, emoji: string) => {
 };
 
 function MapContent({ networks, activeNetworks, floodScenario }: InfrastructureMapProps) {
-  const map = useMap();
-
   // Filter active networks
   const visibleNetworks = networks.filter(network =>
     activeNetworks.has(network.type)
