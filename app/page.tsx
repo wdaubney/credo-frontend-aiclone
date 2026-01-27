@@ -41,7 +41,7 @@ export default function Home() {
     setStatusAnnouncement(message);
     announcementTimeoutRef.current = setTimeout(() => {
       setStatusAnnouncement('');
-    }, 1000);
+    }, 3000);
   }, []);
 
   // Cleanup timeout on unmount
@@ -91,7 +91,7 @@ export default function Home() {
   ];
 
   return (
-    <main id="main-content" className="relative w-screen h-screen overflow-hidden" role="main">
+    <main id="main-content" className="relative w-screen h-screen overflow-hidden">
       {/* Screen reader announcements for dynamic content */}
       <div
         role="status"

@@ -29,7 +29,7 @@ export default function FloodingControls({
             <button
               key={scenario.id}
               onClick={() => onScenarioChange(scenario)}
-              aria-label={`Select ${scenario.name} flood scenario${isActive ? ', currently selected' : ''}`}
+              aria-label={`Select ${scenario.name} flood scenario`}
               aria-pressed={isActive}
               className={`w-full text-left px-3 py-2.5 rounded-lg transition-all duration-200 text-sm ${
                 isDark

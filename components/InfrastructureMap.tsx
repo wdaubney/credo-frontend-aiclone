@@ -51,7 +51,7 @@ function MapContent({ networks, activeNetworks, floodScenario }: InfrastructureM
           }}
         >
           <Popup>
-            <div className="text-sm" role="dialog" aria-label={`${zone.name} flood zone details`}>
+            <div className="text-sm" aria-label={`${zone.name} flood zone details`}>
               <div className="font-bold text-base mb-1">{zone.name}</div>
               <div className="text-gray-600">Severity: <span className="font-semibold capitalize">{zone.severity}</span></div>
               <div className="text-gray-600 mt-1 text-xs">{floodScenario.description}</div>
@@ -109,7 +109,7 @@ function MapContent({ networks, activeNetworks, floodScenario }: InfrastructureM
                 title={`${node.name} - ${network.type} infrastructure - Status: ${node.status}`}
               >
                 <Popup>
-                  <div className="text-sm" role="dialog" aria-label={`${node.name} details`}>
+                  <div className="text-sm" aria-label={`${node.name} details`}>
                     <div className="font-bold text-base mb-1">{node.name}</div>
                     <div className="text-gray-600">Type: <span>{node.type}</span></div>
                     <div className="text-gray-600">
