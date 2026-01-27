@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { sampleInfrastructure } from '@/data/sampleInfrastructure';
 import { floodingScenarios } from '@/data/floodingScenarios';
 import NetworkControls from '@/components/NetworkControls';
 import FloodingControls from '@/components/FloodingControls';
 import DarkModeToggle from '@/components/DarkModeToggle';
+import ExportControls from '@/components/ExportControls';
 import { InfrastructureType } from '@/types/infrastructure';
 import { applyFloodingToNetworks } from '@/utils/flooding';
 
@@ -29,6 +30,7 @@ export default function Home() {
   );
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [activeFloodScenario, setActiveFloodScenario] = useState(floodingScenarios[0]); // Default to "No Flooding"
+  const mapContainerRef = useRef<HTMLDivElement>(null);
 
   // Apply flooding effects to infrastructure based on active scenario
   const processedInfrastructure = useMemo(() => {
@@ -79,13 +81,22 @@ export default function Home() {
                 Kings Lynn, Norfolk · Telecommunications · Power · Water
               </p>
             </div>
-            <DarkModeToggle isDark={isDarkMode} onToggle={toggleDarkMode} />
+            <div className="flex items-center gap-3">
+              <ExportControls
+                networks={processedInfrastructure}
+                activeNetworks={activeNetworks}
+                floodScenario={activeFloodScenario}
+                mapContainerRef={mapContainerRef}
+                isDark={isDarkMode}
+              />
+              <DarkModeToggle isDark={isDarkMode} onToggle={toggleDarkMode} />
+            </div>
           </div>
         </div>
       </div>
 
       {/* Map Container */}
-      <div className="absolute top-[81px] left-0 right-0 bottom-0">
+      <div ref={mapContainerRef} className="absolute top-[81px] left-0 right-0 bottom-0">
         <InfrastructureMap
           networks={processedInfrastructure}
           activeNetworks={activeNetworks}
