@@ -19,16 +19,18 @@ export default function FloodingControls({
     <div className={`absolute bottom-4 right-4 rounded-xl shadow-xl p-4 z-10 w-64 backdrop-blur-md border ${
       isDark ? 'bg-gray-800/90 border-gray-700/50' : 'bg-white/90 border-gray-300/50'
     }`}>
-      <h3 className={`text-sm font-semibold mb-3 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+      <h3 id="flood-scenarios-heading" className={`text-sm font-semibold mb-3 ${isDark ? 'text-white' : 'text-gray-900'}`}>
         Flood Scenarios
       </h3>
-      <div className="space-y-2">
+      <div className="space-y-2" role="group" aria-labelledby="flood-scenarios-heading">
         {scenarios.map(scenario => {
           const isActive = activeScenario.id === scenario.id;
           return (
             <button
               key={scenario.id}
               onClick={() => onScenarioChange(scenario)}
+              aria-label={`Select ${scenario.name} flood scenario`}
+              aria-pressed={isActive}
               className={`w-full text-left px-3 py-2.5 rounded-lg transition-all duration-200 text-sm ${
                 isDark
                   ? isActive

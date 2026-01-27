@@ -19,16 +19,18 @@ export default function NetworkControls({
     <div className={`absolute top-[93px] right-4 rounded-xl shadow-xl p-4 z-10 w-64 backdrop-blur-md border ${
       isDark ? 'bg-gray-800/90 border-gray-700/50' : 'bg-white/90 border-gray-300/50'
     }`}>
-      <h3 className={`text-sm font-semibold mb-3 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+      <h3 id="network-controls-heading" className={`text-sm font-semibold mb-3 ${isDark ? 'text-white' : 'text-gray-900'}`}>
         Infrastructure Networks
       </h3>
-      <div className="space-y-2">
+      <div className="space-y-2" role="group" aria-labelledby="network-controls-heading">
         {networks.map(network => {
           const isActive = activeNetworks.has(network.type);
           return (
             <button
               key={network.type}
               onClick={() => onToggleNetwork(network.type)}
+              aria-label={`Toggle ${network.name} network visibility`}
+              aria-pressed={isActive}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${
                 isDark
                   ? isActive
@@ -44,6 +46,7 @@ export default function NetworkControls({
                 style={{
                   backgroundColor: isActive ? network.color : isDark ? '#374151' : '#e5e7eb',
                 }}
+                aria-hidden="true"
               >
                 {isActive && (
                   <svg
@@ -51,6 +54,8 @@ export default function NetworkControls({
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    focusable="false"
                   >
                     <path
                       strokeLinecap="round"
