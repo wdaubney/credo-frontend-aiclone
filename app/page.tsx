@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { sampleInfrastructure } from '@/data/sampleInfrastructure';
 import { floodingScenarios } from '@/data/floodingScenarios';
@@ -9,6 +9,7 @@ import FloodingControls from '@/components/FloodingControls';
 import DarkModeToggle from '@/components/DarkModeToggle';
 import { InfrastructureType } from '@/types/infrastructure';
 import { applyFloodingToNetworks } from '@/utils/flooding';
+import { FloodScenario } from '@/types/flooding';
 
 // Dynamically import the map component to avoid SSR issues with Leaflet
 const InfrastructureMap = dynamic(
@@ -28,7 +29,29 @@ export default function Home() {
     new Set(['telecom', 'power', 'water'])
   );
   const [isDarkMode, setIsDarkMode] = useState(true);
-  const [activeFloodScenario, setActiveFloodScenario] = useState(floodingScenarios[0]); // Default to "No Flooding"
+  const [activeFloodScenario, setActiveFloodScenario] = useState<FloodScenario>(floodingScenarios[0]); // Default to "No Flooding"
+  const [statusAnnouncement, setStatusAnnouncement] = useState('');
+  const announcementTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Function to announce status changes to screen readers
+  const announceStatus = useCallback((message: string) => {
+    if (announcementTimeoutRef.current) {
+      clearTimeout(announcementTimeoutRef.current);
+    }
+    setStatusAnnouncement(message);
+    announcementTimeoutRef.current = setTimeout(() => {
+      setStatusAnnouncement('');
+    }, 1000);
+  }, []);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (announcementTimeoutRef.current) {
+        clearTimeout(announcementTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Apply flooding effects to infrastructure based on active scenario
   const processedInfrastructure = useMemo(() => {
@@ -40,15 +63,25 @@ export default function Home() {
       const newSet = new Set(prev);
       if (newSet.has(type)) {
         newSet.delete(type);
+        announceStatus(`${type} network hidden`);
       } else {
         newSet.add(type);
+        announceStatus(`${type} network shown`);
       }
       return newSet;
     });
   };
 
   const toggleDarkMode = () => {
-    setIsDarkMode(prev => !prev);
+    setIsDarkMode(prev => {
+      announceStatus(prev ? 'Light mode enabled' : 'Dark mode enabled');
+      return !prev;
+    });
+  };
+
+  const handleScenarioChange = (scenario: FloodScenario) => {
+    setActiveFloodScenario(scenario);
+    announceStatus(`Flood scenario changed to ${scenario.name}`);
   };
 
   const networkInfo = [
@@ -58,7 +91,17 @@ export default function Home() {
   ];
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden">
+    <main id="main-content" className="relative w-screen h-screen overflow-hidden" role="main">
+      {/* Screen reader announcements for dynamic content */}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {statusAnnouncement}
+      </div>
+
       {/* Header */}
       <div className={`absolute top-0 left-0 right-0 border-b z-20 backdrop-blur-md shadow-md ${
         isDarkMode
@@ -106,7 +149,7 @@ export default function Home() {
       <FloodingControls
         scenarios={floodingScenarios}
         activeScenario={activeFloodScenario}
-        onScenarioChange={setActiveFloodScenario}
+        onScenarioChange={handleScenarioChange}
         isDark={isDarkMode}
       />
 
@@ -134,6 +177,6 @@ export default function Home() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

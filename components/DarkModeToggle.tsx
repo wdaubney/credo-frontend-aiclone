@@ -14,7 +14,8 @@ export default function DarkModeToggle({ isDark, onToggle }: DarkModeToggleProps
           ? 'bg-gray-700 hover:bg-gray-600 text-yellow-300'
           : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
       }`}
-      aria-label="Toggle dark mode"
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-pressed={isDark}
     >
       {isDark ? (
         <svg
@@ -22,6 +23,8 @@ export default function DarkModeToggle({ isDark, onToggle }: DarkModeToggleProps
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
         >
           <path
             strokeLinecap="round"
@@ -36,6 +39,8 @@ export default function DarkModeToggle({ isDark, onToggle }: DarkModeToggleProps
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
         >
           <path
             strokeLinecap="round"
