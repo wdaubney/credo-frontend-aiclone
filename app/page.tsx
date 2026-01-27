@@ -27,7 +27,7 @@ export default function Home() {
   const [activeNetworks, setActiveNetworks] = useState<Set<string>>(
     new Set(['telecom', 'power', 'water'])
   );
-  const [isDarkMode, setIsDarkMode] = useState(() => {
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('darkMode');
       if (saved !== null) return JSON.parse(saved);
