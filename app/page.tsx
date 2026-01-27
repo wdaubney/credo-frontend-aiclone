@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { sampleInfrastructure } from '@/data/sampleInfrastructure';
 import { floodingScenarios } from '@/data/floodingScenarios';
@@ -27,8 +27,19 @@ export default function Home() {
   const [activeNetworks, setActiveNetworks] = useState<Set<string>>(
     new Set(['telecom', 'power', 'water'])
   );
-  const [isDarkMode, setIsDarkMode] = useState(true);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('darkMode');
+      if (saved !== null) return JSON.parse(saved);
+      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    return false;
+  });
   const [activeFloodScenario, setActiveFloodScenario] = useState(floodingScenarios[0]); // Default to "No Flooding"
+
+  useEffect(() => {
+    localStorage.setItem('darkMode', JSON.stringify(isDarkMode));
+  }, [isDarkMode]);
 
   // Apply flooding effects to infrastructure based on active scenario
   const processedInfrastructure = useMemo(() => {
