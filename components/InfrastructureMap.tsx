@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, Polygon } from 'react-leaflet';
-import { Icon, LatLngExpression } from 'leaflet';
+import { useEffect, useState, useRef, useImperativeHandle, forwardRef } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, Polygon, useMap } from 'react-leaflet';
+import { Icon, LatLngExpression, Map as LeafletMap } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { InfrastructureNetwork } from '@/types/infrastructure';
+import { InfrastructureNetwork, InfrastructureNode } from '@/types/infrastructure';
 import { FloodScenario } from '@/types/flooding';
 
 interface InfrastructureMapProps {
@@ -12,6 +12,20 @@ interface InfrastructureMapProps {
   activeNetworks: Set<string>;
   isDark?: boolean;
   floodScenario?: FloodScenario;
+  onAssetSelect?: (asset: InfrastructureNode) => void;
+  highlightedAssets?: string[];
+}
+
+export interface InfrastructureMapRef {
+  centerOnLocation: (lat: number, lng: number) => void;
+}
+
+function MapController({ mapRef }: { mapRef: React.MutableRefObject<LeafletMap | null> }) {
+  const map = useMap();
+  useEffect(() => {
+    mapRef.current = map;
+  }, [map, mapRef]);
+  return null;
 }
 
 // Fix for default marker icons in Next.js
@@ -29,7 +43,7 @@ const createCustomIcon = (color: string, emoji: string) => {
   });
 };
 
-function MapContent({ networks, activeNetworks, floodScenario }: InfrastructureMapProps) {
+function MapContent({ networks, activeNetworks, floodScenario, onAssetSelect, highlightedAssets = [] }: InfrastructureMapProps) {
   // Filter active networks
   const visibleNetworks = networks.filter(network =>
     activeNetworks.has(network.type)
@@ -94,18 +108,31 @@ function MapContent({ networks, activeNetworks, floodScenario }: InfrastructureM
 
           {/* Render nodes */}
           {network.nodes.map(node => {
+            const isHighlighted = highlightedAssets.includes(node.id);
             const nodeColor =
               node.status === 'offline' ? '#EF4444' :
               node.status === 'degraded' ? '#F59E0B' :
               network.color;
 
-            const icon = createCustomIcon(nodeColor, network.icon);
+            const icon = createCustomIcon(
+              isHighlighted ? '#8B5CF6' : nodeColor,
+              network.icon
+            );
+
+            const handleClick = () => {
+              if (onAssetSelect) {
+                onAssetSelect(node);
+              }
+            };
 
             return (
               <Marker
                 key={node.id}
                 position={[node.lat, node.lng]}
                 icon={icon}
+                eventHandlers={{
+                  click: handleClick,
+                }}
               >
                 <Popup>
                   <div className="text-sm">
@@ -125,6 +152,12 @@ function MapContent({ networks, activeNetworks, floodScenario }: InfrastructureM
                         Capacity: {node.capacity.toLocaleString()}
                       </div>
                     )}
+                    <button
+                      className="mt-2 w-full py-1.5 px-3 bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium rounded transition-colors"
+                      onClick={handleClick}
+                    >
+                      View Details
+                    </button>
                   </div>
                 </Popup>
               </Marker>
@@ -136,45 +169,66 @@ function MapContent({ networks, activeNetworks, floodScenario }: InfrastructureM
   );
 }
 
-export default function InfrastructureMap({ networks, activeNetworks, isDark = false, floodScenario }: InfrastructureMapProps) {
-  const [isClient, setIsClient] = useState(false);
+const InfrastructureMap = forwardRef<InfrastructureMapRef, InfrastructureMapProps>(
+  function InfrastructureMap({ networks, activeNetworks, isDark = false, floodScenario, onAssetSelect, highlightedAssets = [] }, ref) {
+    const [isClient, setIsClient] = useState(false);
+    const mapRef = useRef<LeafletMap | null>(null);
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
+    useEffect(() => {
+      const timer = setTimeout(() => setIsClient(true), 0);
+      return () => clearTimeout(timer);
+    }, []);
 
-  if (!isClient) {
+    useImperativeHandle(ref, () => ({
+      centerOnLocation: (lat: number, lng: number) => {
+        if (mapRef.current) {
+          mapRef.current.setView([lat, lng], 14, { animate: true });
+        }
+      },
+    }));
+
+    if (!isClient) {
+      return (
+        <div className={`w-full h-full flex items-center justify-center ${isDark ? 'bg-gray-900' : 'bg-gray-100'}`}>
+          <div className={isDark ? 'text-gray-400' : 'text-gray-500'}>Loading map...</div>
+        </div>
+      );
+    }
+
+    // Center on Kings Lynn, Norfolk
+    const center: LatLngExpression = [52.7531, 0.3979];
+
+    // Different tile layers for light and dark mode
+    const tileUrl = isDark
+      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+      : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+    const attribution = isDark
+      ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
     return (
-      <div className={`w-full h-full flex items-center justify-center ${isDark ? 'bg-gray-900' : 'bg-gray-100'}`}>
-        <div className={isDark ? 'text-gray-400' : 'text-gray-500'}>Loading map...</div>
-      </div>
+      <MapContainer
+        center={center}
+        zoom={12}
+        style={{ height: '100%', width: '100%' }}
+        className="z-0"
+      >
+        <MapController mapRef={mapRef} />
+        <TileLayer
+          attribution={attribution}
+          url={tileUrl}
+        />
+        <MapContent
+          networks={networks}
+          activeNetworks={activeNetworks}
+          floodScenario={floodScenario}
+          onAssetSelect={onAssetSelect}
+          highlightedAssets={highlightedAssets}
+        />
+      </MapContainer>
     );
   }
+);
 
-  // Center on Kings Lynn, Norfolk
-  const center: LatLngExpression = [52.7531, 0.3979];
-
-  // Different tile layers for light and dark mode
-  const tileUrl = isDark
-    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-
-  const attribution = isDark
-    ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-    : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-
-  return (
-    <MapContainer
-      center={center}
-      zoom={12}
-      style={{ height: '100%', width: '100%' }}
-      className="z-0"
-    >
-      <TileLayer
-        attribution={attribution}
-        url={tileUrl}
-      />
-      <MapContent networks={networks} activeNetworks={activeNetworks} floodScenario={floodScenario} />
-    </MapContainer>
-  );
-}
+export default InfrastructureMap;

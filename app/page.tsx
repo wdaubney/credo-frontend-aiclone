@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { sampleInfrastructure } from '@/data/sampleInfrastructure';
 import { floodingScenarios } from '@/data/floodingScenarios';
 import NetworkControls from '@/components/NetworkControls';
 import FloodingControls from '@/components/FloodingControls';
 import DarkModeToggle from '@/components/DarkModeToggle';
-import { InfrastructureType } from '@/types/infrastructure';
+import AssetDetailPanel from '@/components/AssetDetailPanel';
+import { InfrastructureType, InfrastructureNode } from '@/types/infrastructure';
+import { InfrastructureMapRef } from '@/components/InfrastructureMap';
 import { applyFloodingToNetworks } from '@/utils/flooding';
 
 // Dynamically import the map component to avoid SSR issues with Leaflet
@@ -29,6 +31,9 @@ export default function Home() {
   );
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [activeFloodScenario, setActiveFloodScenario] = useState(floodingScenarios[0]); // Default to "No Flooding"
+  const [selectedAsset, setSelectedAsset] = useState<InfrastructureNode | null>(null);
+  const [highlightedAssets, setHighlightedAssets] = useState<string[]>([]);
+  const mapRef = useRef<InfrastructureMapRef>(null);
 
   // Apply flooding effects to infrastructure based on active scenario
   const processedInfrastructure = useMemo(() => {
@@ -50,6 +55,26 @@ export default function Home() {
   const toggleDarkMode = () => {
     setIsDarkMode(prev => !prev);
   };
+
+  const handleAssetSelect = useCallback((asset: InfrastructureNode) => {
+    setSelectedAsset(asset);
+    setHighlightedAssets([]);
+  }, []);
+
+  const handleClosePanel = useCallback(() => {
+    setSelectedAsset(null);
+    setHighlightedAssets([]);
+  }, []);
+
+  const handleHighlightConnections = useCallback((nodeIds: string[]) => {
+    setHighlightedAssets(nodeIds);
+  }, []);
+
+  const handleCenterOnAsset = useCallback((lat: number, lng: number) => {
+    if (mapRef.current) {
+      mapRef.current.centerOnLocation(lat, lng);
+    }
+  }, []);
 
   const networkInfo = [
     { type: 'telecom' as InfrastructureType, color: '#3B82F6', icon: '📡', name: 'Telecommunications' },
@@ -87,10 +112,13 @@ export default function Home() {
       {/* Map Container */}
       <div className="absolute top-[81px] left-0 right-0 bottom-0">
         <InfrastructureMap
+          ref={mapRef}
           networks={processedInfrastructure}
           activeNetworks={activeNetworks}
           isDark={isDarkMode}
           floodScenario={activeFloodScenario}
+          onAssetSelect={handleAssetSelect}
+          highlightedAssets={highlightedAssets}
         />
       </div>
 
@@ -129,11 +157,21 @@ export default function Home() {
             }`}>
               Interactive visualization of critical infrastructure networks across Kings Lynn.
               Toggle flooding scenarios to simulate different events and observe how infrastructure
-              assets respond. Flooded areas automatically go offline.
+              assets respond. Flooded areas automatically go offline. Click on any asset to view details.
             </p>
           </div>
         </div>
       </div>
+
+      {/* Asset Detail Panel */}
+      <AssetDetailPanel
+        asset={selectedAsset}
+        networks={processedInfrastructure}
+        isDark={isDarkMode}
+        onClose={handleClosePanel}
+        onHighlightConnections={handleHighlightConnections}
+        onCenterOnAsset={handleCenterOnAsset}
+      />
     </div>
   );
 }
